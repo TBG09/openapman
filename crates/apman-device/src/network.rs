@@ -11,6 +11,7 @@ pub enum NetworkDevice {
 }
 #[derive(Debug, PartialEq)]
 pub enum VirtualDeviceType {
+    Tailscale,
     Docker,
     Loopback,
     Unknown,
@@ -73,6 +74,8 @@ pub fn get_network_devices() -> Vec<NetworkDeviceDescriptor> {
                     VirtualDeviceType::Loopback
                 } else if iface_name.contains("docker") || iface_name.contains("br-") {
                     VirtualDeviceType::Docker
+                } else if iface_name.contains("tailscale") {
+                    VirtualDeviceType::Tailscale
                 } else {
                     VirtualDeviceType::Unknown
                 }
@@ -117,7 +120,7 @@ pub fn remove_unimportant_devices(
     mut devices: Vec<NetworkDeviceDescriptor>,
 ) -> Vec<NetworkDeviceDescriptor> {
     devices.retain(|device| match device.virtual_device_type {
-        VirtualDeviceType::Docker | VirtualDeviceType::Loopback => false,
+        VirtualDeviceType::Docker | VirtualDeviceType::Loopback | VirtualDeviceType::Tailscale => false,
         VirtualDeviceType::Unknown | VirtualDeviceType::None => true,
     });
     devices

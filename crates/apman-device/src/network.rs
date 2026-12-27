@@ -1,7 +1,7 @@
 use crate::distro::{OsType, get_os_info};
 use std::cmp::PartialEq;
-use std::fs::{canonicalize, read_dir, read_to_string};
-use std::path::PathBuf;
+use std::fs::{canonicalize, read_dir, read_to_string, exists};
+use std::path::{Path, PathBuf};
 
 pub enum NetworkDevice {
     Wireless,
@@ -28,6 +28,10 @@ pub struct NetworkDeviceDescriptor {
     pub speed: i16,
     pub device_path: String, // path to the actual device interface
     pub flags: String,
+}
+
+fn is_wireless(device_path: &Path) -> bool {
+    device_path.join("wireless").exists() || device_path.join("phy80211").exists()
 }
 
 pub fn get_network_devices() -> Vec<NetworkDeviceDescriptor> {
@@ -83,17 +87,16 @@ pub fn get_network_devices() -> Vec<NetworkDeviceDescriptor> {
                 VirtualDeviceType::None
             };
 
-            let mut network_device_type = if iface_name.starts_with("wlan") {
+            let network_device_type = if virtual_device_type != VirtualDeviceType::None {
+                NetworkDevice::Virtual
+            } else if is_wireless(&devicepathbuf) {
                 NetworkDevice::Wireless
-            } else if iface_name.starts_with("eth") {
+            } else if is_physical {
                 NetworkDevice::Ethernet
             } else {
                 NetworkDevice::Unknown
             };
 
-            if virtual_device_type != VirtualDeviceType::None {
-                network_device_type = NetworkDevice::Virtual;
-            }
 
             devices.push(NetworkDeviceDescriptor {
                 name,

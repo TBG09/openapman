@@ -3,7 +3,7 @@ use apman_core::application;
 use apman_device::distro;
 use apman_device::distro::OsType;
 use apman_device::model::get_model_type;
-use apman_device::network::{get_network_devices, remove_unimportant_devices};
+use apman_device::network::{NetworkDeviceDescriptor, get_network_devices, remove_unimportant_devices};
 #[derive(Parser)]
 struct Cli {
 	#[command(subcommand)]
@@ -21,7 +21,10 @@ enum Commands {
 #[derive(Subcommand)]
 enum DeviceAction {
     Info,
-    List,
+    List {
+		#[arg(short = 'a', long)]
+		show_all: bool
+	},
 }
 
 fn main() {
@@ -34,24 +37,30 @@ fn main() {
 		},
 		Commands::Device { action } => match action {
             DeviceAction::Info => {
+
+            }
+            DeviceAction::List {show_all}=> {
+                println!("listing devices...");
 				let osinf = distro::get_os_info();
 				let modelinf = get_model_type();
 				match osinf {
 					OsType::Linux { distro, release, .. } => {
-						println!("Distro: {}", release.pretty_name);
-						println!("Base Distro: {}", release.name);
-						println!("Board Model: {}", modelinf.as_str());
+
 						println!("Detected network devices:");
-						for item in remove_unimportant_devices(get_network_devices()) {
-							println!("    {} - State: {}, Addr: {}", item.name, item.state, item.address);
+						if (!show_all) {
+							for item in remove_unimportant_devices(get_network_devices()) {
+								println!("    {} - State: {}, Addr: {}, Type: {}", item.name, item.state, item.address, item.network_device_type);
+							}
+						} else {
+							for item in  get_network_devices() {
+								println!("    {} - State: {}, Addr: {}, Type: {}", item.name, item.state, item.address, item.network_device_type);
+							}
 						}
+
 
 					}
 					_ => {}
 				}
-            }
-            DeviceAction::List => {
-                println!("listing devices...");
             }
         },
 	}

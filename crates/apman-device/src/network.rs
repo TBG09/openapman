@@ -1,7 +1,10 @@
 use crate::distro::{OsType, get_os_info};
 use std::cmp::PartialEq;
+use std::fmt;
 use std::fs::{canonicalize, read_dir, read_to_string, exists};
 use std::path::{Path, PathBuf};
+
+#[derive(Debug, PartialEq)]
 
 pub enum NetworkDevice {
     Wireless,
@@ -9,6 +12,18 @@ pub enum NetworkDevice {
     Virtual,
     Unknown,
 }
+// Annoyance sounds
+impl fmt::Display for NetworkDevice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NetworkDevice::Wireless => write!(f, "Wireless"),
+            NetworkDevice::Ethernet => write!(f, "Ethernet"),
+            NetworkDevice::Virtual => write!(f, "Virtual"),
+            NetworkDevice::Unknown => write!(f, "Unknown"),
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub enum VirtualDeviceType {
     Tailscale,
@@ -17,6 +32,7 @@ pub enum VirtualDeviceType {
     Unknown,
     None,
 }
+#[derive(Debug, PartialEq)]
 pub struct NetworkDeviceDescriptor {
     pub name: String,
     pub plugged_in: bool,
@@ -48,23 +64,31 @@ pub fn get_network_devices() -> Vec<NetworkDeviceDescriptor> {
             let name = iface_name.clone();
 
             let mut statef = devicepathbuf.clone();
+
             statef.push("operstate");
             let state = read_to_string(statef)
                 .unwrap_or("unknown".to_string())
                 .trim()
                 .to_string();
-            let addr = read_to_string(devicepathbuf.join("address"))
+
+            let mut addr = read_to_string(devicepathbuf.join("address"))
                 .unwrap_or("00:00:00:00:00:00".to_string())
                 .trim()
                 .to_string();
+            if addr.is_empty() {
+                addr = "none".to_string();
+            }
+
             let speed_str = read_to_string(devicepathbuf.join("speed")).unwrap_or("-1".to_string());
             let speed: i16 = speed_str.trim().parse().unwrap_or(-1);
+
             let flags_str =
                 read_to_string(devicepathbuf.join("flags")).unwrap_or("0x0".to_string());
             let flags = flags_str.trim().to_string();
 
             let carrier = read_to_string(devicepathbuf.join("carrier")).unwrap_or_default();
             let carrierb = carrier.trim() == "1";
+            
             let mut devpathb = devicepathbuf.clone();
             devpathb.push("device");
             let devpath = match canonicalize(devpathb) {
